@@ -1,31 +1,29 @@
-use std::collections::HashMap;
+use itertools::Itertools;
 
 advent_of_code::solution!(1);
 
 pub fn part_one(input: &str) -> Option<u64> {
-    let i = input.lines().filter_map(|l| l.parse::<u64>().ok());
-
-    let mut m = HashMap::new();
-    for n in i {
-        m.entry(n).and_modify(|x| *x += 1).or_insert(1);
-    }
-    let mut v = m.iter().collect::<Vec<_>>();
-    v.sort_unstable_by(|&(_, a), &(_, b)| b.cmp(a));
-
-    Some(v.iter().take(3).fold(1, |acc, &(k, _)| acc * k))
+    Some(
+        input
+            .lines()
+            .filter_map(|l| l.parse::<u64>().ok())
+            .counts()
+            .iter()
+            .k_largest_relaxed_by(3, |&a, &b| a.1.cmp(b.1))
+            .fold(1, |acc, v| acc * v.0) as u64,
+    )
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    let i = input.lines().filter_map(|l| l.parse::<u64>().ok());
-
-    let mut m = HashMap::new();
-    for n in i {
-        m.entry(n).and_modify(|x| *x += 1).or_insert(1);
-    }
-    let mut v = m.iter().collect::<Vec<_>>();
-    v.sort_unstable_by(|&(_, a), &(_, b)| a.cmp(b));
-
-    Some(v.iter().take(3).fold(1, |acc, &(k, _)| acc * k))
+    Some(
+        input
+            .lines()
+            .filter_map(|l| l.parse::<u64>().ok())
+            .counts()
+            .iter()
+            .k_smallest_relaxed_by(3, |&a, &b| a.1.cmp(b.1))
+            .fold(1, |acc, v| acc * v.0) as u64,
+    )
 }
 
 #[cfg(test)]
