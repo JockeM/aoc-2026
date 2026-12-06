@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use itertools::Itertools;
 
 advent_of_code::solution!(5);
@@ -31,26 +33,30 @@ fn parse(line: &str) -> Vec<Cmd> {
         .collect_vec()
 }
 
+fn apply_cmd(value: u64, cmd: &Cmd) -> Option<u64> {
+    match cmd {
+        Cmd::Print(x) => format!("{value}{x}").parse::<u64>().ok(),
+        Cmd::Multi(x) => Some(value * x),
+        Cmd::Divid(x) => Some(value / x),
+        Cmd::FromTo(a, b) => value
+            .to_string()
+            .replace(&a.to_string(), &b.to_string())
+            .parse()
+            .ok(),
+        Cmd::Oct => format!("{value:o}").parse().ok(),
+        Cmd::Backspace => {
+            let mut s = value.to_string();
+            _ = s.pop();
+            s.parse().ok()
+        }
+    }
+}
+
 fn sum_cmds(cmds: &[Cmd]) -> Option<u64> {
     let mut value = 0;
     for cmd in cmds {
-        match cmd {
-            Cmd::Print(x) => value = format!("{value}{x}").parse().ok()?,
-            Cmd::Multi(x) => value *= x,
-            Cmd::Divid(x) => value /= x,
-            Cmd::FromTo(a, b) => {
-                value = value
-                    .to_string()
-                    .replace(&a.to_string(), &b.to_string())
-                    .parse()
-                    .ok()?
-            }
-            Cmd::Oct => value = format!("{value:o}").parse().ok()?,
-            Cmd::Backspace => {
-                let mut s = value.to_string();
-                _ = s.pop();
-                value = s.parse().ok()?;
-            }
+        if let Some(new_value) = apply_cmd(value, cmd) {
+            value = new_value;
         }
     }
 
@@ -73,8 +79,24 @@ pub fn part_one(input: &str) -> Option<u64> {
     Some(variants)
 }
 
+fn step(value: u64, cmds: &[Cmd], seen: &mut HashSet<u64>) {
+    for cmd in cmds {
+        if let Some(new_value) = apply_cmd(value, cmd) {
+            if new_value > 9999 || seen.contains(&new_value) {
+                continue;
+            }
+            seen.insert(new_value);
+
+            step(new_value, cmds, seen);
+        }
+    }
+}
+
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    let cmds = parse(input.trim());
+    let mut seen = HashSet::new();
+    step(0, &cmds, &mut seen);
+    Some(seen.iter().sum())
 }
 
 #[cfg(test)]
